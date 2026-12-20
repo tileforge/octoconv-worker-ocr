@@ -13,7 +13,15 @@ For a remote instance, select `ocr` in `REMOTE_WORKERS` and use
 `octoconv worker token create --type ocr` on the issuer. Follow the linked
 enrollment guide for fingerprint verification, key renewal and revocation.
 
-Build the container with `docker build -t octoconv-ocr-worker .`.
+## Build from source
+
+To build this worker separately, switch to the root of the
+`octoconv-worker-ocr` checkout. Use its [Dockerfile](../Dockerfile).
+
+```bash
+docker build -t octoconv-ocr-worker .
+```
+
 The [manifest](../schema/manifest-ocr-convert.json) declares `octoconv.convert.ocr`
 version 1. Core must approve it before the worker can receive jobs.
 
@@ -38,7 +46,7 @@ Direct converter tests can set `size` from 256 to 2048.
 
 ## Manual configuration
 
-Build the binary from this repository with Go 1.27.3 or later.
+Run the commands below from the `octoconv-worker-ocr` root with Go 1.27.3 or later.
 Use one approved worker UUID and one matching manifest per process.
 Mount credentials read-only. The certificate's worker UUID must match
 the approved identity, and the manifest must match the approved bytes.
