@@ -1,11 +1,69 @@
-# octoconv-worker-ocr
+# 🐙 OctoConv OCR Worker
 
-OCR worker for OctoConv. One process serves one approved manifest over Worker Protocol v2.
+Extract text from scanned pages using Tesseract and Poppler. Choose plain text for
+reading or keep the word positions for layout analysis.
 
-The process reads `OCR_PROTOCOL_CORE_URL`, `OCR_PROTOCOL_CLIENT_CERT`, `OCR_PROTOCOL_CLIENT_KEY`, `OCR_PROTOCOL_CLIENT_CA`, `OCR_PROTOCOL_WORKER_ID`, and `OCR_PROTOCOL_MANIFEST_PATH`. It refuses to start when `DATABASE_URL` or `REDIS_ADDR` is set. `OCR_WORKER_CONCURRENCY` must be unset or `1`. Hello and pull advertise one slot, and one conversion runs at a time.
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/hero-mobile.svg">
+    <img src="assets/readme/hero.svg" width="100%"
+         alt="A scanned invoice becomes searchable text.">
+  </picture>
+</p>
 
-`schema/manifest-ocr-convert.json` is capability `octoconv.convert.ocr`. It names the fifteen pairs: sources jpg, png, tiff, webp, and pdf, each to txt, hocr, and alto. `schema/manifest-ocr-render.json` is capability `octoconv.render.ocr` version 1, in a separate file, and is not approved. Sources are jpg, png, tiff, webp, and pdf, each to png, and `parameter_schema` is empty. Render uses pdftoppm for the page picture and does not use tesseract to choose or draw the page. A protocol assignment has no size and draws 1280. Direct Convert accepts only size from 256 through 2048.
+[Quick start](#quick-start) · [Formats](#formats-and-options) · [Worker setup](docs/worker.md) · [Manifest](schema/manifest-ocr-convert.json)
 
-`tesseract`, `pdfinfo`, `pdftoppm`, and `pdftotext` must be on `PATH`. `OCR_THREADS`, when set to a positive integer, sets `OMP_THREAD_LIMIT` for tesseract. `TESSDATA_PREFIX` is passed through when it is set. The default engine budget is 744s (`OCR_ENGINE_TIMEOUT`). `OCR_MAX_PAGES` defaults to 200. `OCR_MAX_IMAGE_PIXELS` defaults to 100000000. Landlock confines the four programs to the job directory. `OCR_SANDBOX_DISABLED=true` turns that off. A sandbox setup failure exits 78. The manifest is not approved.
+## Formats and options
 
-`language` is the only parameter. An empty parameters object keeps `-l eng`. An unknown key fails before any program runs.
+| Target | What you get |
+|---|---|
+| `txt` | Plain text |
+| `hocr` | HTML with recognized words and their locations |
+| `alto` | ALTO XML for page layout and text |
+
+Inputs can be JPG, PNG, TIFF, WebP or PDF. All five support all three
+targets. The default recognition language is English (`eng`). Use `rus`
+for Russian or `eng+rus` for mixed text. Install the matching language data.
+
+## Quick start
+
+In an [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, add `ocr` to
+`COMPOSE_PROFILES` in `deploy/standalone/.env`. Keep any existing profiles.
+Run `docker compose up -d` from `deploy/standalone`. The stack configures
+the worker certificate and manifest. Use a Linux host or VM with Landlock.
+
+Save a legible scan as `invoice.png`. The request selects English.
+
+From the input directory, submit the job with Bash and curl. Use a client
+key from [Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+
+```bash
+API=http://127.0.0.1:8090
+read -rs -p 'OctoConv API key ' OCTOCONV_API_KEY
+printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
+  curl -fsS "$API/v1/jobs" -H @- \
+  -F operation=convert -F target=txt \
+  -F 'opts={"language":"eng"}' \
+  -F file=@invoice.png
+```
+
+Use the returned `job_id` to [check the job](https://github.com/tileforge/octoconv/blob/main/docs/API.md) with the same key.
+
+**Expected result** — A plain text transcript. Once the job is `done`, follow the signed
+download link using your installation's trusted CA.
+
+## Run a worker
+
+[Setup and runtime limits](docs/worker.md) cover local builds, manual mTLS
+configuration and the engine dependencies. For a worker on another machine,
+follow [remote enrollment](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/REMOTE.md) with role `ocr`.
+
+## Development
+
+Run from the repository root with Go 1.27.3 or later.
+
+```bash
+go build ./...
+go vet ./...
+go test ./...
+```
