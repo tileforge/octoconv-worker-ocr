@@ -29,7 +29,7 @@ for Russian or `eng+rus` for mixed text. Install the matching language data.
 
 In an [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, add `ocr` to
 `COMPOSE_PROFILES` in `deploy/standalone/.env`. Keep any existing profiles.
-Run `docker compose up -d` from `deploy/standalone`. The stack configures
+Run `docker compose up -d --build` from `deploy/standalone`. The stack configures
 the worker certificate and manifest. Use a Linux host or VM with Landlock.
 
 Save a legible scan as `invoice.png`. The request selects English.
