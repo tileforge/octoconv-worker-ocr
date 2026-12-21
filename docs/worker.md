@@ -37,22 +37,44 @@ failure exits 78.
 
 ## Preview support
 
-The separate [render manifest](../schema/manifest-ocr-render.json) describes
-`octoconv.render.ocr` for JPG, PNG, TIFF, WEBP, PDF to PNG.
-The page renderer uses Poppler for PDFs and skips text recognition.
+The [render manifest](../schema/manifest-ocr-render.json) lists five sources.
+The renderer can produce PNG previews from JPG, PNG and PDF. TIFF and WebP
+previews currently fail with `cannot draw`. Both formats remain available
+for OCR text extraction. The renderer uses Poppler for PDFs and skips
+text recognition.
 The Standalone `ocr` profile provisions conversion only. Check Core support
 before registering a renderer. The protocol renderer uses a 1280-pixel square.
 Direct converter tests can set `size` from 256 to 2048.
 
 ## Manual configuration
 
-Run the commands below from the `octoconv-worker-ocr` root with Go 1.27.3 or later.
+The worker account needs write access to `/var/tmp` for the startup
+sandbox check. The worker creates a test directory there before connecting
+to Core. On Landlock ABI 1 and 2, the kernel cannot restrict file
+truncation. Use filesystem permissions to protect files outside the job
+directory from modification by the worker account.
+
+The [Dockerfile](../Dockerfile) installs both language packs and copies them
+to the directory allowed by Landlock. For a manual Debian 12 installation,
+run the following once as an administrator to prepare that same directory.
+
+```bash
+apt-get update
+apt-get install -y --no-install-recommends ca-certificates poppler-utils \
+  fonts-dejavu-core tesseract-ocr tesseract-ocr-eng tesseract-ocr-rus
+mkdir -p /usr/local/lib /usr/local/share/tessdata
+cp -a /usr/share/tesseract-ocr/5/tessdata/. /usr/local/share/tessdata/
+```
+
+Switch back to the unprivileged worker account. Run the commands below
+from the `octoconv-worker-ocr` root with Go 1.27.3 or later.
 Use one approved worker UUID and one matching manifest per process.
 Mount credentials read-only. The certificate's worker UUID must match
 the approved identity, and the manifest must match the approved bytes.
 
 ```bash
 go build -o ./bin/ocr-worker ./cmd/ocr-worker
+export TESSDATA_PREFIX=/usr/local/share/tessdata
 export OCR_PROTOCOL_CORE_URL='https://workers.example.org:8443'
 export OCR_PROTOCOL_CLIENT_CERT=/identity/public.crt
 export OCR_PROTOCOL_CLIENT_KEY=/identity/private.key
