@@ -27,13 +27,16 @@ version 1. Core must approve it before the worker can receive jobs.
 
 ## Runtime requirements
 
+If sandbox initialization or the startup check fails, the worker exits
+with status 1. Status 78 belongs to the per-job helper when sandbox setup
+fails before it launches the engine.
+
 `tesseract`, `pdfinfo`, `pdftoppm`, and `pdftotext` must be on `PATH`.
 `OCR_THREADS`, when set to a positive integer, sets `OMP_THREAD_LIMIT` for
 tesseract. `TESSDATA_PREFIX` is passed through when it is set. The default engine
 budget is 744s (`OCR_ENGINE_TIMEOUT`). `OCR_MAX_PAGES` defaults to 200.
 `OCR_MAX_IMAGE_PIXELS` defaults to 100000000. Landlock confines the four programs
-to the job directory. `OCR_SANDBOX_DISABLED=true` turns that off. A sandbox setup
-failure exits 78.
+to the job directory. `OCR_SANDBOX_DISABLED=true` turns that off.
 
 ## Preview support
 
@@ -48,11 +51,20 @@ Direct converter tests can set `size` from 256 to 2048.
 
 ## Manual configuration
 
-The worker account needs write access to `/var/tmp` for the startup
-sandbox check. The worker creates a test directory there before connecting
-to Core. On Landlock ABI 1 and 2, the kernel cannot restrict file
-truncation. Use filesystem permissions to protect files outside the job
-directory from modification by the worker account.
+Use direct file access (`WORKER_FILE_ACCESS=direct` on Core). Provide
+signed HTTPS links that work without redirects. File downloads and uploads
+carry no session or attempt token, so a gateway that requires those tokens
+cannot serve this worker.
+
+The worker needs a writable job directory under `TMPDIR` or, by default,
+`/tmp`.
+
+Only sandboxed startup requires the worker account to create a test
+directory in `/var/tmp`. This check runs before the connection to Core.
+
+With the sandbox enabled, Landlock ABI 1 and 2 cannot restrict file
+truncation. In every mode, use filesystem permissions to protect files
+outside the job directory from modification by the worker account.
 
 The [Dockerfile](../Dockerfile) installs both language packs and copies them
 to the directory allowed by Landlock. For a manual Debian 12 installation,
@@ -66,8 +78,19 @@ mkdir -p /usr/local/lib /usr/local/share/tessdata
 cp -a /usr/share/tesseract-ocr/5/tessdata/. /usr/local/share/tessdata/
 ```
 
-Switch back to the unprivileged worker account. Run the commands below
-from the `octoconv-worker-ocr` root with Go 1.27.3 or later.
+Switch back to the unprivileged worker account. Verify that Tesseract lists
+both `eng` and `rus` from the directory granted to the sandbox.
+
+```bash
+export TESSDATA_PREFIX=/usr/local/share/tessdata
+tesseract --list-langs
+```
+
+If either language is missing, check the installed packages and the copied
+files before starting the worker.
+
+Run the commands below from the `octoconv-worker-ocr` root with Go 1.27.3
+or later.
 Use one approved worker UUID and one matching manifest per process.
 Mount credentials read-only. The certificate's worker UUID must match
 the approved identity, and the manifest must match the approved bytes.
