@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="628" height="590" viewBox="0 0 628 590" role="img" aria-labelledby="title desc">
+  <title id="title">OctoConv OCR Worker</title>
+  <desc id="desc">A scanned invoice becomes searchable text.</desc>
+  <rect width="100%" height="100%" rx="24" fill="#101A22"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <g transform="translate(44 0)">
+<text x="0" y="52" font-size="22" fill="#79D5BC" font-weight="620" letter-spacing="2">TESSERACT</text>
+    <text x="0" y="133" font-size="64" fill="#F2F5F4" font-weight="700" >Read text</text>
+    <text x="0" y="202" font-size="64" fill="#F2F5F4" font-weight="700" >from scans</text>
+    <text x="0" y="261" font-size="25" fill="#A8B9C4" font-weight="500" >TXT, hOCR and ALTO</text>
+</g>
+    <path d="M40 287H588" stroke="#324953" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <g transform="translate(25 294)">
+<g transform="translate(34 21)">
+<path d="M0 0H142L176 34V212H0Z" fill="#F2F5F4"/>
+    <path d="M142 0V34H176Z" fill="#79D5BC"/>
+    <text x="16" y="60" font-size="28" fill="#101A22" font-weight="700" >Invoice</text>
+    <rect x="19" y="83" width="112" height="6" rx="3" fill="#A8B9C4"/>
+    <rect x="19" y="103" width="138" height="6" rx="3" fill="#A8B9C4"/>
+    <rect x="19" y="124" width="117" height="6" rx="3" fill="#A8B9C4"/>
+    <text x="16" y="170" font-size="27" fill="#101A22" font-weight="700" >€42.00</text>
+</g>
+    <path d="M20 97H222" stroke="#458A80" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <path d="M23 68V50H40 M201 50H219V68 M23 184V202H40 M201 202H219V184" stroke="#79D5BC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M259 127H313M297 111L313 127 297 143" stroke="#79D5BC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="342" y="63" width="228" height="128" rx="9" fill="#213742"/>
+    <text x="365" y="118" font-size="28" fill="#F2F5F4" font-weight="650" >Invoice</text>
+    <text x="365" y="158" font-size="26" fill="#79D5BC" font-weight="600" >€42.00</text>
+    <path d="M467 135V161" stroke="#79D5BC" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="122" y="270" font-size="23" fill="#A8B9C4" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">SCAN</text>
+    <text x="456" y="270" font-size="23" fill="#79D5BC" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TXT</text>
+</g>
+  </g>
+</svg>
