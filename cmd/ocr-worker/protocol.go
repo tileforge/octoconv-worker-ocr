@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tileforge/octoconv/workertelemetry"
 
 	"github.com/tileforge/octoconv-worker-ocr/internal/convert"
 )
@@ -367,7 +368,7 @@ func heartbeatEvery(seconds int) time.Duration {
 }
 
 func (c *protocolClient) heartbeatLoop(ctx context.Context) {
-	body := []byte(`{"protocol_version":2}`)
+	sampler := workertelemetry.New()
 	timer := time.NewTimer(c.beatEvery)
 	defer timer.Stop()
 	for {
@@ -378,7 +379,7 @@ func (c *protocolClient) heartbeatLoop(ctx context.Context) {
 			if ctx.Err() != nil {
 				return
 			}
-			if errors.Is(c.postHeartbeat(ctx, body), errSessionClosed) {
+			if errors.Is(c.postHeartbeat(ctx, sampler.Heartbeat()), errSessionClosed) {
 				return
 			}
 			timer.Reset(c.beatEvery)
