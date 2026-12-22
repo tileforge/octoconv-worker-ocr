@@ -1072,16 +1072,30 @@ func TestStandaloneRenderManifest(t *testing.T) {
 	if op, err := manifestOperation(raw); err != nil || op != convert.OperationRender {
 		t.Fatalf("operation %q: %v", op, err)
 	}
+	type port struct {
+		Role     string
+		Min, Max int
+	}
 	var manifest struct {
 		Capabilities []struct {
-			ID      string
-			Formats []struct{ From, To string }
+			ID              string
+			Version         int
+			ClientOperation string `json:"client_operation"`
+			Inputs, Outputs []port
+			Schema          map[string]any `json:"parameter_schema"`
+			Formats         []struct{ From, To string }
 		}
 	}
 	if err := json.Unmarshal(raw, &manifest); err != nil {
 		t.Fatal(err)
 	}
 	capability := manifest.Capabilities[0]
+	if capability.Version != 1 || capability.ClientOperation != "render" ||
+		len(capability.Inputs) != 1 || capability.Inputs[0] != (port{"source", 1, 1}) ||
+		len(capability.Outputs) != 1 || capability.Outputs[0] != (port{"primary", 1, 1}) ||
+		len(capability.Schema) != 2 || capability.Schema["type"] != "object" || capability.Schema["additionalProperties"] != false {
+		t.Fatalf("unexpected preview contract %+v", capability)
+	}
 	expected := []string{"pdf"}
 	if capability.ID != "octoconv.render.ocr" || len(capability.Formats) != len(expected) {
 		t.Fatalf("unexpected capability %+v", capability)
