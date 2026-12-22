@@ -112,3 +112,11 @@ Leave `OCR_WORKER_CONCURRENCY` unset or set it to `1`.
 The worker refuses to start with `DATABASE_URL` or `REDIS_ADDR` set.
 It pulls one job at a time over [Worker Protocol v2](https://github.com/tileforge/octoconv/blob/main/docs/WORKER-PROTOCOL.md).
 The route prefix remains `/worker/v1/`.
+
+### Standalone preview role
+
+On Core versions that provide the `ocr-render` profile, enable that
+profile for `render` to PNG. It can run independently of `ocr` conversion.
+The [Standalone manifest](../schema/manifest-ocr-render-standalone.json) assigns
+only PDF to OCR. Image handles JPG, PNG, TIFF and WebP.
+Use a separate worker identity. Omit conversion options on preview jobs.
