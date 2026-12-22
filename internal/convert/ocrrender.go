@@ -12,6 +12,9 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"golang.org/x/image/tiff"
+	"golang.org/x/image/webp"
 )
 
 func init() {
@@ -65,9 +68,7 @@ func (c OCRRenderConverter) draw(ctx context.Context, inPath, outPath string, op
 		return fmt.Errorf("ocr: unsupported conversion %s -> %s", from, to)
 	}
 	switch from {
-	case "tiff", "webp":
-		return fmt.Errorf("ocr: cannot draw %s", from)
-	case "jpg", "png":
+	case "jpg", "png", "tiff", "webp":
 		return c.renderImage(ctx, from, inPath, outPath, edge)
 	case "pdf":
 		return c.renderPDF(ctx, inPath, outPath, edge)
@@ -248,6 +249,10 @@ func decodeRenderImage(from, path string) (image.Image, error) {
 		return jpeg.Decode(f)
 	case "png":
 		return png.Decode(f)
+	case "tiff":
+		return tiff.Decode(f)
+	case "webp":
+		return webp.Decode(f)
 	default:
 		return nil, fmt.Errorf("ocr: cannot draw %s", from)
 	}
