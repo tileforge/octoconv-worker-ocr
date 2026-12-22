@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tileforge/octoconv/workerpreview"
 	"github.com/tileforge/octoconv/workertelemetry"
 
 	"github.com/tileforge/octoconv-worker-ocr/internal/convert"
@@ -600,18 +601,19 @@ type fileLinkJSON struct {
 }
 
 type assignmentJSON struct {
-	JobID             string          `json:"job_id"`
-	StepID            string          `json:"step_id"`
-	AttemptID         string          `json:"attempt_id"`
-	AttemptToken      string          `json:"attempt_token"`
-	CapabilityID      string          `json:"capability_id"`
-	CapabilityVersion int             `json:"capability_version"`
-	AttemptDeadline   string          `json:"attempt_deadline"`
-	LeaseExpiresAt    string          `json:"lease_expires_at"`
-	Limits            limitsJSON      `json:"limits"`
-	Inputs            []fileLinkJSON  `json:"inputs"`
-	Outputs           []fileLinkJSON  `json:"outputs"`
-	Parameters        json.RawMessage `json:"parameters,omitempty"`
+	Extensions        map[string]json.RawMessage `json:"extensions,omitempty"`
+	JobID             string                     `json:"job_id"`
+	StepID            string                     `json:"step_id"`
+	AttemptID         string                     `json:"attempt_id"`
+	AttemptToken      string                     `json:"attempt_token"`
+	CapabilityID      string                     `json:"capability_id"`
+	CapabilityVersion int                        `json:"capability_version"`
+	AttemptDeadline   string                     `json:"attempt_deadline"`
+	LeaseExpiresAt    string                     `json:"lease_expires_at"`
+	Limits            limitsJSON                 `json:"limits"`
+	Inputs            []fileLinkJSON             `json:"inputs"`
+	Outputs           []fileLinkJSON             `json:"outputs"`
+	Parameters        json.RawMessage            `json:"parameters,omitempty"`
 }
 
 type limitsJSON struct {
@@ -712,7 +714,7 @@ func (c *protocolClient) runAssignment(ctx context.Context, asgn assignmentJSON,
 
 	bounded, cancelDeadline := context.WithDeadline(ctx, deadline)
 	attemptCtx, cancelAttempt := context.WithCancelCause(bounded)
-	var flag stopFlag
+	flag := stopFlag{previewLease: leaseUntil}
 	if err := c.setActive(&liveAttempt{asgn: asgn, parent: ctx, cancel: cancelAttempt, flag: &flag}); err != nil {
 		cancelAttempt(err)
 		cancelDeadline()
@@ -751,7 +753,12 @@ func (c *protocolClient) runAssignment(ctx context.Context, asgn assignmentJSON,
 		return err
 	}
 
-	produced, err := c.convert(attemptCtx, in.Format, out.Format, src, deadline, asgn.Limits.MaxOutputBytes, opts)
+	var previews conversionPreview
+	if c.operation == convert.OperationConvert {
+		previews.work = workerpreview.New(asgn.Extensions["preview"])
+		defer previews.cleanup()
+	}
+	produced, err := c.convert(attemptCtx, in.Format, out.Format, src, deadline, asgn.Limits.MaxOutputBytes, opts, &previews)
 	if done, stopErr := c.alreadyStopped(ctx, &flag); done {
 		return stopErr
 	}
@@ -777,6 +784,10 @@ func (c *protocolClient) runAssignment(ctx context.Context, asgn assignmentJSON,
 		return c.fail(ctx, asgn, ocrEngineCode(err), safeMessage(err))
 	}
 	artifacts := []artifactJSON{artifactFor("primary", out.Ordinal, out.Format, produced)}
+	flag.mu.Lock()
+	previewLease := flag.previewLease
+	flag.mu.Unlock()
+	previewReceipts := previews.publish(attemptCtx, previewLease, c.putFile)
 	if !flag.claim("complete", nil) {
 		if errors.Is(flag.cause(), errSessionClosed) {
 			return errSessionClosed
@@ -786,6 +797,7 @@ func (c *protocolClient) runAssignment(ctx context.Context, asgn assignmentJSON,
 	completeBody, err := json.Marshal(completeJSON{
 		ProtocolVersion: protocolVersion,
 		Artifacts:       artifacts,
+		Extensions:      previewReceipts,
 	})
 	if err != nil {
 		return err
@@ -843,7 +855,7 @@ func assignmentOutputs(links []fileLinkJSON) (fileLinkJSON, bool) {
 	return link, true
 }
 
-func (c *protocolClient) convert(ctx context.Context, from, to string, src []byte, deadline time.Time, maxOut int64, opts map[string]any) ([]byte, error) {
+func (c *protocolClient) convert(ctx context.Context, from, to string, src []byte, deadline time.Time, maxOut int64, opts map[string]any, previews *conversionPreview) ([]byte, error) {
 	lookup := c.lookupOp
 	if lookup == nil {
 		lookup = convert.Default.LookupOp
@@ -856,7 +868,11 @@ func (c *protocolClient) convert(ctx context.Context, from, to string, src []byt
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
+	if previews.work != nil {
+		previews.dir = dir
+	} else {
+		defer os.RemoveAll(dir)
+	}
 	inPath := filepath.Join(dir, "in."+from)
 	outPath := filepath.Join(dir, "out."+to)
 	if err := os.WriteFile(inPath, src, 0o600); err != nil {
@@ -878,7 +894,15 @@ func (c *protocolClient) convert(ctx context.Context, from, to string, src []byt
 	if err := conv.Convert(convertCtx, inPath, outPath, callOpts); err != nil {
 		return nil, err
 	}
-	return readLimitedJobFile(outPath, maxOut)
+	primary, err := readLimitedJobFile(outPath, maxOut)
+	if err == nil && previews.work != nil {
+		if renderer, ok := lookup(convert.OperationRender, from, "png"); ok {
+			previews.renderer = renderer
+			previews.input = inPath
+			previews.deadline, _ = convertCtx.Deadline()
+		}
+	}
+	return primary, err
 }
 
 func readLimitedJobFile(path string, maxOut int64) ([]byte, error) {
@@ -971,6 +995,9 @@ func (c *protocolClient) renewLoop(parent, attempt context.Context, cancelAttemp
 			}
 			if !next.IsZero() {
 				leaseUntil = next
+				flag.mu.Lock()
+				flag.previewLease = next
+				flag.mu.Unlock()
 			}
 			if leaseCovers(leaseUntil, deadline) {
 				timer.Reset(untilFire(leaseUntil))
@@ -1240,6 +1267,7 @@ func (c *protocolClient) postStopped(ctx context.Context, asgn assignmentJSON, r
 }
 
 type completeJSON struct {
+	Extensions      map[string]any `json:"extensions,omitempty"`
 	ProtocolVersion int            `json:"protocol_version"`
 	Artifacts       []artifactJSON `json:"artifacts"`
 }
@@ -1416,9 +1444,10 @@ func safeMessage(err error) string {
 }
 
 type stopFlag struct {
-	mu     sync.Mutex
-	reason string
-	err    error
+	previewLease time.Time
+	mu           sync.Mutex
+	reason       string
+	err          error
 }
 
 func (s *stopFlag) claim(reason string, err error) bool {

@@ -41,9 +41,8 @@ to the job directory. `OCR_SANDBOX_DISABLED=true` turns that off.
 ## Preview support
 
 The [render manifest](../schema/manifest-ocr-render.json) lists five sources.
-The renderer can produce PNG previews from JPG, PNG and PDF. TIFF and WebP
-previews currently fail with `cannot draw`. Both formats remain available
-for OCR text extraction. The renderer uses Poppler for PDFs and skips
+The renderer can produce PNG previews from JPG, PNG, TIFF, WebP and PDF.
+For multi-page TIFFs it uses the first image. The renderer uses Poppler for PDFs and skips
 text recognition.
 The Standalone `ocr` profile provisions conversion only. Check Core support
 before registering a renderer. The protocol renderer uses a 1280-pixel square.
@@ -120,3 +119,15 @@ profile for `render` to PNG. It can run independently of `ocr` conversion.
 The [Standalone manifest](../schema/manifest-ocr-render-standalone.json) assigns
 only PDF to OCR. Image handles JPG, PNG, TIFF and WebP.
 Use a separate worker identity. Omit conversion options on preview jobs.
+
+## Automatic previews
+
+With a compatible Core, include a multipart field named `preview` when
+submitting a conversion. For example, `{"enabled":true,"sizes":[128,512,1280],"format":"webp"}`
+requests three square stills from the original input. The feature is off
+by default. The conversion worker uses its local renderer and the same
+job directory. No separate render profile is required for these files.
+Read `outputs` by role. Missing previews do not replace the primary result.
+
+Automatic previews look for content on at most the first eight pages.
+Explicit render requests keep their existing page selection.
