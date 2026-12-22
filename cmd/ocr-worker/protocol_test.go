@@ -1063,3 +1063,32 @@ func ocrRenderAssignment(c *protocolClient, from, to string, parameters json.Raw
 		Parameters:      parameters,
 	}
 }
+
+func TestStandaloneRenderManifest(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "schema", "manifest-ocr-render-standalone.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if op, err := manifestOperation(raw); err != nil || op != convert.OperationRender {
+		t.Fatalf("operation %q: %v", op, err)
+	}
+	var manifest struct {
+		Capabilities []struct {
+			ID      string
+			Formats []struct{ From, To string }
+		}
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	capability := manifest.Capabilities[0]
+	expected := []string{"pdf"}
+	if capability.ID != "octoconv.render.ocr" || len(capability.Formats) != len(expected) {
+		t.Fatalf("unexpected capability %+v", capability)
+	}
+	for i, pair := range capability.Formats {
+		if pair.From != expected[i] || pair.To != "png" {
+			t.Fatalf("unexpected pair %+v", pair)
+		}
+	}
+}

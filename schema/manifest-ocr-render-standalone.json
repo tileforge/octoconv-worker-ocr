@@ -1,0 +1,37 @@
+{
+  "capabilities": [
+    {
+      "id": "octoconv.render.ocr",
+      "version": 1,
+      "legacy": {
+        "operation": "render",
+        "engine": "ocr"
+      },
+      "client_operation": "render",
+      "inputs": [
+        {
+          "role": "source",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "outputs": [
+        {
+          "role": "primary",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "parameter_schema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "formats": [
+        {
+          "from": "pdf",
+          "to": "png"
+        }
+      ]
+    }
+  ]
+}
