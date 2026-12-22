@@ -194,7 +194,13 @@ func (c OCRRenderConverter) renderPDF(ctx context.Context, inPath, outPath strin
 	if err := enforceMaxPages(count, DefaultMaxPages); err != nil {
 		return err
 	}
+	if ctx.Value(automaticKey{}) == true {
+		count = min(count, automaticMaxPages)
+	}
 	for page := 1; page <= count; page++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		kept, err := c.drawPDFPage(ctx, host, jobDir, inPath, outPath, page, edge)
 		if err != nil {
 			return err
