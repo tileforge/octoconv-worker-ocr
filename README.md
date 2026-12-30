@@ -27,7 +27,7 @@ curl -H "Authorization: ApiKey $OCTOCONV_API_KEY" \
 
 Poppler checks each PDF page for existing text. A page with any extractable
 non-whitespace text is skipped, including a scan with a digital header.
-Tesseract recognizes the other pages at 300 dpi. qpdf overlays only invisible
+Tesseract recognizes the other pages at 300 dpi. pikepdf overlays only invisible
 text on those pages. A PDF with text on every page passes through unchanged.
 Images use Tesseract's PDF writer. OCR accuracy depends on the original.
 A blank page can remain without text. Keep the original for signed documents.

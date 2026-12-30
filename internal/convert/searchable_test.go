@@ -39,11 +39,11 @@ func TestSearchablePDFMixedPages(t *testing.T) {
 				t.Fatal(args)
 			}
 			return nil, os.WriteFile(args[1]+".pdf", []byte("layer"), 0600)
-		case "qpdf":
-			if args[0] == src && !slices.Contains(args, "--to=1,3") {
+		case "python3":
+			if args[4] != src || args[6] != "1,3" {
 				t.Fatal(args)
 			}
-			return nil, os.WriteFile(args[len(args)-1], []byte("combined"), 0600)
+			return nil, os.WriteFile(args[5], []byte("combined"), 0600)
 		}
 		t.Fatalf("unexpected tool %s", name)
 		return nil, nil

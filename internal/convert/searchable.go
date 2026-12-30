@@ -2,6 +2,7 @@ package convert
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,9 @@ import (
 	"strconv"
 	"strings"
 )
+
+//go:embed overlay.py
+var overlayScript string
 
 const OperationSearchable = "searchable"
 
@@ -91,7 +95,7 @@ func (c SearchablePDF) overlay(ctx context.Context, dir, tmp, input, dest, langu
 	if guard.totalPages < 1 {
 		return errors.New("ocr: empty PDF")
 	}
-	var pages, fragments []string
+	var pages []string
 	remaining := int64(c.outputLimit())
 	for i := 1; i <= guard.totalPages; i++ {
 		if err := ctx.Err(); err != nil {
@@ -118,7 +122,6 @@ func (c SearchablePDF) overlay(ctx context.Context, dir, tmp, input, dest, langu
 			return ErrOutputTooLarge
 		}
 		pages = append(pages, strconv.Itoa(i))
-		fragments = append(fragments, path)
 	}
 	if len(pages) == 0 {
 		raw, err := readCapped(input, c.outputLimit())
@@ -127,15 +130,7 @@ func (c SearchablePDF) overlay(ctx context.Context, dir, tmp, input, dest, langu
 		}
 		return writeNewFile(dest, raw, 0600)
 	}
-	// Build one stream of overlays and explicitly map it to the original
-	// page numbers. The input PDF remains the primary document.
-	layers := filepath.Join(tmp, "layers.pdf")
-	args := append([]string{"--empty", "--pages"}, fragments...)
-	args = append(args, "--", layers)
-	if _, err := c.exec(ctx, dir, "qpdf", args...); err != nil {
-		return fmt.Errorf("ocr: join text layers: %w", err)
-	}
-	if _, err := c.exec(ctx, dir, "qpdf", input, "--overlay", layers, "--to="+strings.Join(pages, ","), "--", dest); err != nil {
+	if _, err := c.exec(ctx, dir, "python3", "-I", "-B", "-c", overlayScript, input, dest, strings.Join(pages, ",")); err != nil {
 		return fmt.Errorf("ocr: overlay text: %w", err)
 	}
 	count, err := c.ocrPDFGuardStage(ctx, dir, dest)
