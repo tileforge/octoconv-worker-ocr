@@ -130,6 +130,9 @@ func (c OCRConverter) exec(ctx context.Context, jobDir, name string, args ...str
 	var fault func(error) error
 	if c.sandbox.confines() {
 		ex := c.jobExec(jobDir)
+		if name == "python3" {
+			ex = c.sandbox.forJobRW(jobDir, nil, ocrReadOnly, []string{"python3"}).withEnv(env)
+		}
 		var err error
 		cmdName, cmdArgs, err = ex.sandbox.wrapEngine(name, ex.spec, args)
 		if err != nil {

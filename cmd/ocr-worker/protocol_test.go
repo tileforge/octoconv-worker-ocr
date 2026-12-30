@@ -1106,3 +1106,15 @@ func TestStandaloneRenderManifest(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchableManifest(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile("../../schema/manifest-ocr-searchable.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	op, err := manifestOperation(raw)
+	if err != nil || op != convert.OperationSearchable {
+		t.Fatal(op, err)
+	}
+}

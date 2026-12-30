@@ -1,0 +1,17 @@
+{
+  "capabilities": [{
+    "id": "octoconv.searchable.ocr",
+    "version": 1,
+    "legacy": {"operation":"searchable","engine":"ocr"},
+    "client_operation": "searchable",
+    "inputs": [{"role":"source","min":1,"max":1}],
+    "outputs": [{"role":"primary","min":1,"max":1}],
+    "parameter_schema": {"type":"object","additionalProperties":false,"properties":{
+      "language":{"type":"string","enum":["eng","rus","eng+rus","rus+eng"]}
+    }},
+    "formats": [
+      {"from":"pdf","to":"pdf"},{"from":"jpg","to":"pdf"},{"from":"png","to":"pdf"},
+      {"from":"tiff","to":"pdf"},{"from":"webp","to":"pdf"}
+    ]
+  }]
+}
