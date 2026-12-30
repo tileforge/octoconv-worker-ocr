@@ -32,6 +32,9 @@ with status 1. Status 78 belongs to the per-job helper when sandbox setup
 fails before it launches the engine.
 
 `tesseract`, `pdfinfo`, `pdftoppm`, and `pdftotext` must be on `PATH`.
+The optional `ocr-searchable` profile also needs `python3`, pikepdf and
+Pillow with TIFF and WebP support. Run `python3 -IB -c 'import pikepdf, PIL'`
+before starting this profile.
 `OCR_THREADS`, when set to a positive integer, sets `OMP_THREAD_LIMIT` for
 tesseract. `TESSDATA_PREFIX` is passed through when it is set. The default engine
 budget is 744s (`OCR_ENGINE_TIMEOUT`). `OCR_MAX_PAGES` defaults to 200.
@@ -72,7 +75,7 @@ run the following once as an administrator to prepare that same directory.
 ```bash
 apt-get update
 apt-get install -y --no-install-recommends ca-certificates poppler-utils \
-  fonts-dejavu-core tesseract-ocr tesseract-ocr-eng tesseract-ocr-rus
+  fonts-dejavu-core tesseract-ocr tesseract-ocr-eng tesseract-ocr-rus python3-pikepdf python3-pil
 mkdir -p /usr/local/lib /usr/local/share/tessdata
 cp -a /usr/share/tesseract-ocr/5/tessdata/. /usr/local/share/tessdata/
 ```

@@ -12,7 +12,7 @@ RUN apt-get update \
       tesseract-ocr \
       tesseract-ocr-eng \
       tesseract-ocr-rus \
-      poppler-utils python3-pikepdf \
+      poppler-utils python3-pikepdf python3-pil \
       fonts-dejavu-core \
  && mkdir -p /usr/local/lib /usr/local/share/tessdata \
  && cp -a /usr/share/tesseract-ocr/5/tessdata/. /usr/local/share/tessdata/ \

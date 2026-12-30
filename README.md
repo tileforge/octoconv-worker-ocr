@@ -15,7 +15,8 @@ reading or keep the word positions for layout analysis.
 
 ## Searchable PDF
 
-Enable the optional `ocr-searchable` profile. Send one PDF, PNG, JPEG,
+Enable the optional `ocr-searchable` profile. Manual installations also need
+Python 3 with pikepdf and Pillow. See the [Debian packages](docs/worker.md). Send one PDF, PNG, JPEG,
 TIFF or WebP with `operation=searchable` and `target=pdf`. The default
 language is `eng+rus`. Select `eng`, `rus` or `rus+eng` via `opts.language`.
 

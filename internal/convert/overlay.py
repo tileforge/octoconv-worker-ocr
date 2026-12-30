@@ -7,7 +7,15 @@ import pikepdf as pdf
 
 
 def placement(page, layer):
-    left, bottom, right, top = map(float, page.cropbox)
+    # Poppler rasterizes the intersection, even for inverted boxes.
+    def bounds(box):
+        x0, y0, x1, y1 = map(float, box)
+        return min(x0,x1), min(y0,y1), max(x0,x1), max(y0,y1)
+
+    crop = bounds(page.cropbox)
+    media = bounds(page.mediabox)
+    left, bottom = max(crop[0],media[0]), max(crop[1],media[1])
+    right, top = min(crop[2],media[2]), min(crop[3],media[3])
     w, h = right-left, top-bottom
     x0, y0, width, height = map(float, layer.mediabox)
     if x0 or y0 or min(w, h, width, height) <= 0:

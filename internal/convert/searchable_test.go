@@ -90,3 +90,37 @@ func TestSearchablePDFTextPassThroughAndLimits(t *testing.T) {
 		t.Fatal("unsupported language")
 	}
 }
+
+func TestSearchableOutputInspectionDeadline(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	src, dst := filepath.Join(dir, "in.pdf"), filepath.Join(dir, "out.pdf")
+	c := SearchablePDF{OCRConverter: OCRConverter{MaxPages: 2, run: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		switch name {
+		case "pdfinfo":
+			if len(args) == 1 {
+				if args[0] != src {
+					return nil, context.DeadlineExceeded
+				}
+				return []byte("Pages: 1\n"), nil
+			}
+			return []byte("Page 1 size: 100 x 100 pts\n"), nil
+		case "pdftotext":
+			return nil, nil
+		case "pdftoppm":
+			return nil, os.WriteFile(args[len(args)-1]+".png", pngIHDR(90, 90), 0600)
+		case "tesseract":
+			return nil, os.WriteFile(args[1]+".pdf", []byte("layer"), 0600)
+		case "python3":
+			return nil, os.WriteFile(args[5], []byte("out"), 0600)
+		}
+		t.Fatal(name)
+		return nil, nil
+	}}}
+	if err := c.Convert(t.Context(), src, dst, nil); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("lost deadline: %v", err)
+	}
+	if _, err := os.Stat(dst); !errors.Is(err, os.ErrNotExist) {
+		t.Error("published partial output")
+	}
+}
