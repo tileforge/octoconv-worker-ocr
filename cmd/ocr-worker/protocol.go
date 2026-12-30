@@ -87,7 +87,9 @@ type protocolDial struct {
 func manifestOperation(manifest []byte) (string, error) {
 	var doc struct {
 		Capabilities []struct {
-			Legacy *struct {
+			ID      string `json:"id"`
+			Version int    `json:"version"`
+			Legacy  *struct {
 				Operation string `json:"operation"`
 				Engine    string `json:"engine"`
 			} `json:"legacy"`
@@ -99,6 +101,9 @@ func manifestOperation(manifest []byte) (string, error) {
 	legacy := doc.Capabilities[0].Legacy
 	if legacy.Engine != convert.EngineOCR {
 		return "", errors.New("ocr protocol manifest")
+	}
+	if legacy.Operation == convert.OperationSearchable && doc.Capabilities[0].ID == "octoconv.searchable.ocr" && doc.Capabilities[0].Version == 1 {
+		return legacy.Operation, nil
 	}
 	switch legacy.Operation {
 	case convert.OperationConvert, convert.OperationRender:
@@ -685,6 +690,9 @@ func (c *protocolClient) runAssignment(ctx context.Context, asgn assignmentJSON,
 		return errors.New("assignment")
 	}
 	primary, ok := assignmentOutputs(asgn.Outputs)
+	if c.operation == convert.OperationSearchable && (asgn.CapabilityID != "octoconv.searchable.ocr" || asgn.CapabilityVersion != 1) {
+		return c.fail(ctx, asgn, "engine_error", "capability")
+	}
 	if !oneLink(asgn.Inputs, "source") || !ok {
 		return c.fail(ctx, asgn, "engine_error", "assignment")
 	}

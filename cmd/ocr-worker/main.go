@@ -38,6 +38,7 @@ func main() {
 	}
 	conv := convert.Current().WithSandbox(sandboxHelper)
 	convert.Default.Register(conv)
+	convert.Default.Register(convert.SearchablePDF{OCRConverter: conv})
 	if len(sandboxHelper) == 0 {
 		log.Printf("%s=true: the engine can read every file in this container", ocrSandboxDisabledEnv)
 	} else {

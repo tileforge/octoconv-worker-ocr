@@ -12,7 +12,7 @@ RUN apt-get update \
       tesseract-ocr \
       tesseract-ocr-eng \
       tesseract-ocr-rus \
-      poppler-utils \
+      poppler-utils qpdf \
       fonts-dejavu-core \
  && mkdir -p /usr/local/lib /usr/local/share/tessdata \
  && cp -a /usr/share/tesseract-ocr/5/tessdata/. /usr/local/share/tessdata/ \

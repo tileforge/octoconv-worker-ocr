@@ -49,9 +49,11 @@ func enforceMaxPages(count, max int) error {
 }
 
 func enforcePageBoxBound(widthPts, heightPts float64, dpi int, maxPixels uint64) error {
-	widthPx := uint64(math.Round(widthPts / 72 * float64(dpi)))
-	heightPx := uint64(math.Round(heightPts / 72 * float64(dpi)))
-	pixels := widthPx * heightPx
+	w, h := math.Ceil(widthPts/72*float64(dpi)), math.Ceil(heightPts/72*float64(dpi))
+	if !(w >= 1 && h >= 1 && w <= math.MaxInt32 && h <= math.MaxInt32) {
+		return ErrOCRPageBoxTooLarge
+	}
+	pixels := uint64(w) * uint64(h)
 	if maxPixels > 0 && pixels > maxPixels {
 		return fmt.Errorf("%w: declared page box %.0fx%.0f pts at %d DPI rasterizes to %d pixels, exceeds bound %d",
 			ErrOCRPageBoxTooLarge, widthPts, heightPts, dpi, pixels, maxPixels)

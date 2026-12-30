@@ -13,6 +13,25 @@ reading or keep the word positions for layout analysis.
 
 [Quick start](#quick-start) · [Formats](#formats-and-options) · [Worker setup](docs/worker.md) · [Manifest](schema/manifest-ocr-convert.json)
 
+## Searchable PDF
+
+Enable the optional `ocr-searchable` profile. Send one PDF, PNG, JPEG,
+TIFF or WebP with `operation=searchable` and `target=pdf`. The default
+language is `eng+rus`. Select `eng`, `rus` or `rus+eng` via `opts.language`.
+
+```sh
+curl -H "Authorization: ApiKey $OCTOCONV_API_KEY" \
+  -F operation=searchable -F target=pdf -F file=@scan.pdf \
+  -F 'opts={"language":"rus+eng"}' "$OCTOCONV_URL/v1/jobs"
+```
+
+Poppler checks each PDF page for existing text. A page with any extractable
+non-whitespace text is skipped, including a scan with a digital header.
+Tesseract recognizes the other pages at 300 dpi. qpdf overlays only invisible
+text on those pages. A PDF with text on every page passes through unchanged.
+Images use Tesseract's PDF writer. OCR accuracy depends on the original.
+A blank page can remain without text. Keep the original for signed documents.
+
 ## Formats and options
 
 | Target | What you get |
