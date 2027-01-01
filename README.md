@@ -1,7 +1,7 @@
 # 🐙 OctoConv OCR Worker
 
-Extract text from scanned pages using Tesseract and Poppler. Choose plain text for
-reading or keep the word positions for layout analysis.
+Extract plain text or word positions from scans with Tesseract and Poppler.
+To keep the original page layout, create a PDF with a searchable text layer.
 
 <p align="center">
   <picture>
@@ -11,27 +11,48 @@ reading or keep the word positions for layout analysis.
   </picture>
 </p>
 
-[Quick start](#quick-start) · [Formats](#formats-and-options) · [Worker setup](docs/worker.md) · [Manifest](schema/manifest-ocr-convert.json)
+[Quick start](#quick-start) · [Formats](#formats-and-options) · [Searchable PDF](#searchable-pdf) ·
+[Worker setup](docs/worker.md) · [Manifest](schema/manifest-ocr-convert.json)
 
-## Searchable PDF
+## Quick start
 
-Enable the optional `ocr-searchable` profile. Manual installations also need
-Python 3 with pikepdf and Pillow. See the [Debian packages](docs/worker.md). Send one PDF, PNG, JPEG,
-TIFF or WebP with `operation=searchable` and `target=pdf`. The default
-language is `eng+rus`. Select `eng`, `rus` or `rus+eng` via `opts.language`.
+**Run the worker** on a Linux host or VM with Landlock.
+From the root of a fresh [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, run
 
 ```sh
-curl -H "Authorization: ApiKey $OCTOCONV_API_KEY" \
-  -F operation=searchable -F target=pdf -F file=@scan.pdf \
-  -F 'opts={"language":"rus+eng"}' "$OCTOCONV_URL/v1/jobs"
+./octoconv install --profiles ocr
 ```
 
-Poppler checks each PDF page for existing text. A page with any extractable
-non-whitespace text is skipped, including a scan with a digital header.
-Tesseract recognizes the other pages at 300 dpi. pikepdf overlays only invisible
-text on those pages. A PDF with text on every page passes through unchanged.
-Images use Tesseract's PDF writer. OCR accuracy depends on the original.
-A blank page can remain without text. Keep the original for signed documents.
+For an existing installation, add `ocr` to `COMPOSE_PROFILES` in
+`deploy/standalone/.env`. Keep the existing profiles and settings, then run
+`docker compose up -d --build` from `deploy/standalone`.
+
+**Extract English text.** Run this example from the Core checkout root.
+Use Bash, curl and a [client key](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+
+```bash
+API=http://127.0.0.1:8090
+read -rs -p 'OctoConv API key ' OCTOCONV_API_KEY
+printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
+  curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs" -H @- \
+  -F operation=convert -F target=txt \
+  -F 'opts={"language":"eng"}' -F file=@internal/e2e/testdata/text_sample.png
+```
+
+Enter the `job_id` from the response to [check the job](https://github.com/tileforge/octoconv/blob/main/docs/API.md).
+
+```bash
+read -r -p 'Job ID ' JOB_ID
+printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
+  curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs/$JOB_ID" -H @-
+```
+
+Repeat the status request while the job is `queued` or `active`. If it
+fails, check `error_code`. When it is `done`, open `download_url` with the
+[installation CA](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+Keep the signed link private and send the API key only to Core.
+
+**Expected result** — A text file containing “Hello OctoConv OCR”.
 
 ## Formats and options
 
@@ -41,36 +62,37 @@ A blank page can remain without text. Keep the original for signed documents.
 | `hocr` | HTML with recognized words and their locations |
 | `alto` | ALTO XML for page layout and text |
 
-Inputs can be JPG, PNG, TIFF, WebP or PDF. All five support all three
-targets. The default recognition language is English (`eng`). Use `rus`
+For `operation=convert`, inputs can be JPG, PNG, TIFF, WebP or PDF.
+All five support all three targets. The default recognition language is English (`eng`). Use `rus`
 for Russian or `eng+rus` for mixed text. Install the matching language data.
 
-## Quick start
+The default limits are 200 PDF pages and 100 million pixels per image.
+For a PNG preview without text recognition, enable `ocr-render` and send a
+PDF with `operation=render` and `target=png`. The [Standalone render
+manifest](schema/manifest-ocr-render-standalone.json) accepts only PDFs.
 
-In an [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, add `ocr` to
-`COMPOSE_PROFILES` in `deploy/standalone/.env`. Keep any existing profiles.
-Run `docker compose up -d --build` from `deploy/standalone`. The stack configures
-the worker certificate and manifest. Use a Linux host or VM with Landlock.
+## Searchable PDF
 
-Save a legible scan as `invoice.png`. The request selects English.
+Enable the optional `ocr-searchable` [profile](schema/manifest-ocr-searchable.json). Manual installations also need
+Python 3 with pikepdf and Pillow. See the [Debian packages](docs/worker.md).
+Send one PDF, PNG, JPEG, TIFF or WebP with `operation=searchable` and
+`target=pdf`. The default language is `eng+rus`. Select `eng`, `rus` or `rus+eng` via `opts.language`.
 
-From the input directory, submit the job with Bash and curl. Use a client
-key from [Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+Use a local `scan.pdf` and the API address and key from [Quick start](#quick-start).
 
 ```bash
-API=http://127.0.0.1:8090
-read -rs -p 'OctoConv API key ' OCTOCONV_API_KEY
 printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
   curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs" -H @- \
-  -F operation=convert -F target=txt \
-  -F 'opts={"language":"eng"}' \
-  -F file=@invoice.png
+  -F operation=searchable -F target=pdf -F file=@scan.pdf \
+  -F 'opts={"language":"rus+eng"}'
 ```
 
-Use the returned `job_id` to [check the job](https://github.com/tileforge/octoconv/blob/main/docs/API.md) with the same key.
-
-**Expected result** — A plain text transcript. Once the job is `done`, follow the signed
-download link using your installation's trusted CA.
+Poppler checks each PDF page for existing text. A page with any extractable
+non-whitespace text is skipped, including a scan with a digital header.
+Tesseract recognizes the other pages at 300 dpi. pikepdf overlays only invisible
+text on those pages. A PDF with text on every page passes through unchanged.
+Images use Tesseract's PDF writer. OCR accuracy depends on the original.
+A blank page can remain without text. Keep the original for signed documents.
 
 ## Run a worker
 
@@ -107,3 +129,7 @@ go build ./...
 go vet ./...
 go test ./...
 ```
+
+## License
+
+This repository does not specify a project license.
