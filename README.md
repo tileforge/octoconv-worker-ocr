@@ -23,18 +23,25 @@ From the root of a fresh [OctoConv Standalone](https://github.com/tileforge/octo
 ./octoconv install --profiles ocr
 ```
 
-For an existing installation, add `ocr` to `COMPOSE_PROFILES` in
-`deploy/standalone/.env`. Keep the existing profiles and settings, then run
-`docker compose up -d --build` from `deploy/standalone`.
+**Existing installation.** Changing profiles can restart Core. During a
+maintenance window, stop new submissions, [pause active roles](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#pause-for-maintenance)
+and wait for running jobs to finish. Add `ocr` to `COMPOSE_PROFILES`
+in `deploy/standalone/.env`, keeping the profiles already enabled.
+From `deploy/standalone`, run `(unset COMPOSE_PROFILES && docker compose up -d --build)`
+so the shell does not override the saved list. Check worker sessions
+and resume only the roles you paused.
 
 **Extract English text.** Run this example from the Core checkout root.
-Use Bash, curl and a [client key](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+Use Bash, curl 7.76+ and a [client key](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
 
 ```bash
-API=http://127.0.0.1:8090
+# Use a trusted host. Before entering a key, check that Core owns the
+# loopback port with docker compose ps core in deploy/standalone.
+# Set API_PORT to the published port if it differs from 8090.
+API="http://127.0.0.1:${API_PORT:-8090}"
 read -rs -p 'OctoConv API key ' OCTOCONV_API_KEY
 printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
-  curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs" -H @- \
+  curl -q --noproxy 127.0.0.1 -sS --fail-with-body "$API/v1/jobs" -H @- \
   -F operation=convert -F target=txt \
   -F 'opts={"language":"eng"}' -F file=@internal/e2e/testdata/text_sample.png
 ```
@@ -44,7 +51,7 @@ Enter the `job_id` from the response to [check the job](https://github.com/tilef
 ```bash
 read -r -p 'Job ID ' JOB_ID
 printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
-  curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs/$JOB_ID" -H @-
+  curl -q --noproxy 127.0.0.1 -sS --fail-with-body "$API/v1/jobs/$JOB_ID" -H @-
 ```
 
 Repeat the status request while the job is `queued` or `active`. If it
@@ -82,7 +89,7 @@ Use a local `scan.pdf` and the API address and key from [Quick start](#quick-sta
 
 ```bash
 printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
-  curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs" -H @- \
+  curl -q --noproxy 127.0.0.1 -sS --fail-with-body "$API/v1/jobs" -H @- \
   -F operation=searchable -F target=pdf -F file=@scan.pdf \
   -F 'opts={"language":"rus+eng"}'
 ```
